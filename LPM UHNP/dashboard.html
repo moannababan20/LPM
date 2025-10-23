@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - LPM UHNP</title>
+    <meta name="description" content="Dashboard Lembaga Penjaminan Mutu Universitas HKBP Nommensen Pematangsiantar">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Playfair Display', 'serif'],
+                        'body': ['Inter', 'sans-serif'],
+                        'mono': ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        'primary': '#1e3a8a',
+                        'secondary': '#f59e0b',
+                        'accent': '#3b82f6',
+                        'neutral': '#f8fafc',
+                        'text': '#374151'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom Animations */
+        .gradient-text {
+            background: linear-gradient(45deg, #1e3a8a, #3b82f6, #f59e0b);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 4s ease-in-out infinite;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .aurora-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(45deg, #0f172a, #1e293b, #334155);
+            background-size: 400% 400%;
+            animation: aurora 15s ease infinite;
+        }
+        
+        @keyframes aurora {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .nav-blur {
+            backdrop-filter: blur(10px);
+            background: rgba(248, 250, 252, 0.9);
+        }
+        
+        .sidebar-blur {
+            backdrop-filter: blur(10px);
+            background: rgba(15, 23, 42, 0.95);
+        }
+        
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .dashboard-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .metric-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin: 1rem 0;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(135deg, #f59e0b, #3b82f6);
+            color: white;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .status-online { background: #d1fae5; color: #065f46; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-draft { background: #e5e7eb; color: #374151; }
+        .status-review { background: #dbeafe; color: #1e40af; }
+        .status-approved { background: #d1fae5; color: #065f46; }
+        .status-rejected { background: #fee2e2; color: #991b1b; }
+        
+        .activity-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .activity-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.2rem;
+        }
+        
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease-out;
+        }
+        
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .quick-action {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0.75rem;
+            margin-bottom: 0.75rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .quick-action:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .notification-dot {
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            right: 0;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f59e0b, #3b82f6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body class="font-body bg-neutral text-text overflow-x-hidden">
+    <!-- Aurora Background -->
+    <div class="aurora-bg"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 nav-blur border-b border-white/20">
+        <div class="container mx-auto px-4 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">LPM</span>
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-primary text-lg leading-tight">LPM UHNP</h1>
+                        <p class="text-xs text-text/70">Universitas HKBP Nommensen</p>
+                    </div>
+                </div>
+                
+                <!-- User Menu -->
+                <div class="flex items-center space-x-4">
+                    <!-- Notifications -->
+                    <div class="relative">
+                        <button class="text-text hover:text-primary transition-colors relative">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM4 19h6v-2H4v2zM4 15h8v-2H4v2zM4 11h10V9H4v2z"></path>
+                            </svg>
+                            <div class="notification-dot"></div>
+                        </button>
+                    </div>
+                    
+                    <!-- User Profile -->
+                    <div class="flex items-center space-x-3">
+                        <div class="user-avatar">
+                            <span id="user-initials">AD</span>
+                        </div>
+                        <div>
+                            <div class="font-medium text-text" id="username">Administrator</div>
+                            <div class="text-xs text-text/70" id="user-role">Admin</div>
+                        </div>
+                        <button onclick="logout()" class="text-text hover:text-red-500 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Layout -->
+    <div class="flex min-h-screen pt-16">
+        <!-- Sidebar -->
+        <div class="w-64 sidebar-blur border-r border-white/20 fixed left-0 top-16 bottom-0 overflow-y-auto">
+            <div class="p-4">
+                <h3 class="font-display text-lg font-bold text-white mb-4">Dashboard</h3>
+                
+                <!-- Navigation Menu -->
+                <nav class="space-y-2">
+                    <div class="nav-item active" onclick="showSection('overview')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"></path>
+                        </svg>
+                        <span>Overview</span>
+                    </div>
+                    
+                    <div class="nav-item" onclick="showSection('accreditation')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>Akreditasi</span>
+                    </div>
+                    
+                    <div class="nav-item" onclick="showSection('quality')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        <span>Mutu</span>
+                    </div>
+                    
+                    <div class="nav-item" onclick="showSection('complaints')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+                        </svg>
+                        <span>Pengaduan</span>
+                    </div>
+                    
+                    <div class="nav-item" onclick="showSection('reports')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>Laporan</span>
+                    </div>
+                    
+                    <div class="nav-item" onclick="showSection('settings')">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span>Pengaturan</span>
+                    </div>
+                </nav>
+                
+                <!-- Quick Actions -->
+                <div class="mt-8">
+                    <h4 class="font-medium text-white mb-4">Quick Actions</h4>
+                    <div class="space-y-2">
+                        <div class="quick-action" onclick="quickAction('new-application')">
+                            <div class="flex items-center">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                </svg>
+                                <span class="text-sm">New Application</span>
+                            </div>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                        
+                        <div class="quick-action" onclick="quickAction('export-data')">
+                            <div class="flex items-center">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <span class="text-sm">Export Data</span>
+                            </div>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                        
+                        <div class="quick-action" onclick="quickAction('system-backup')">
+                            <div class="flex items-center">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"></path>
+                                </svg>
+                                <span class="text-sm">System Backup</span>
+                            </div>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 ml-64 p-6">
+            <!-- Overview Section -->
+            <div id="overview-section" class="section-content">
+                <!-- Page Header -->
+                <div class="mb-8 reveal">
+                    <h1 class="font-display text-4xl font-bold text-white mb-2">
+                        Dashboard <span class="gradient-text">Overview</span>
+                    </h1>
+                    <p class="text-white/70 text-lg">
+                        Selamat datang di sistem penjaminan mutu LPM UHNP
+                    </p>
+                </div>
+                
+                <!-- Key Metrics -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 reveal">
+                    <div class="dashboard-card text-center">
+                        <div class="metric-number text-secondary mb-2" id="total-applications">28</div>
+                        <div class="text-white/70 mb-2">Total Applications</div>
+                        <div class="text-sm text-green-400">+12% dari bulan lalu</div>
+                    </div>
+                    
+                    <div class="dashboard-card text-center">
+                        <div class="metric-number text-accent mb-2" id="quality-index">4.2</div>
+                        <div class="text-white/70 mb-2">Indeks Mutu</div>
+                        <div class="text-sm text-green-400">+0.3 dari semester lalu</div>
+                    </div>
+                    
+                    <div class="dashboard-card text-center">
+                        <div class="metric-number text-green-400 mb-2" id="active-programs">15</div>
+                        <div class="text-white/70 mb-2">Program Aktif</div>
+                        <div class="text-sm text-blue-400">5 dalam proses review</div>
+                    </div>
+                    
+                    <div class="dashboard-card text-center">
+                        <div class="metric-number text-primary mb-2" id="pending-tasks">8</div>
+                        <div class="text-white/70 mb-2">Tugas Pending</div>
+                        <div class="text-sm text-yellow-400">Butuh perhatian segera</div>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="grid lg:grid-cols-2 gap-8 mb-8">
+                    <!-- Applications Status Chart -->
+                    <div class="dashboard-card reveal">
+                        <h3 class="font-display text-xl font-bold text-white mb-4">Status Akreditasi</h3>
+                        <div id="applications-chart" class="chart-container"></div>
+                    </div>
+                    
+                    <!-- Quality Trend Chart -->
+                    <div class="dashboard-card reveal">
+                        <h3 class="font-display text-xl font-bold text-white mb-4">Tren Kualitas</h3>
+                        <div id="quality-trend-chart" class="chart-container"></div>
+                    </div>
+                </div>
+                
+                <!-- Recent Activities & Quick Stats -->
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <!-- Recent Activities -->
+                    <div class="lg:col-span-2 dashboard-card reveal">
+                        <h3 class="font-display text-xl font-bold text-white mb-4">Aktivitas Terbaru</h3>
+                        <div class="space-y-3" id="recent-activities">
+                            <div class="activity-item">
+                                <div class="activity-icon bg-green-500/20 text-green-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="text-white font-medium">Akreditasi Teknik Informatika</div>
+                                    <div class="text-white/70 text-sm">Status berubah menjadi "Approved"</div>
+                                    <div class="text-white/50 text-xs">2 jam yang lalu</div>
+                                </div>
+                                <div class="status-badge status-approved">Approved</div>
+                            </div>
+                            
+                            <div class="activity-item">
+                                <div class="activity-icon bg-blue-500/20 text-blue-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="text-white font-medium">Update Data Mutu</div>
+                                    <div class="text-white/70 text-sm">Kepuasan mahasiswa semester genap 2024</div>
+                                    <div class="text-white/50 text-xs">4 jam yang lalu</div>
+                                </div>
+                                <div class="status-badge status-online">Updated</div>
+                            </div>
+                            
+                            <div class="activity-item">
+                                <div class="activity-icon bg-yellow-500/20 text-yellow-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="text-white font-medium">Pengaduan Baru</div>
+                                    <div class="text-white/70 text-sm">Fasilitas laboratorium Teknik Informatika</div>
+                                    <div class="text-white/50 text-xs">6 jam yang lalu</div>
+                                </div>
+                                <div class="status-badge status-pending">New</div>
+                            </div>
+                            
+                            <div class="activity-item">
+                                <div class="activity-icon bg-purple-500/20 text-purple-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="text-white font-medium">Dokumen Baru</div>
+                                    <div class="text-white/70 text-sm">Standar mutu program studi 2024</div>
+                                    <div class="text-white/50 text-xs">1 hari yang lalu</div>
+                                </div>
+                                <div class="status-badge status-draft">Draft</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Stats -->
+                    <div class="dashboard-card reveal">
+                        <h3 class="font-display text-xl font-bold text-white mb-4">Statistik Cepat</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/70">Applications This Month</span>
+                                <span class="text-white font-medium">12</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/70">Completed Reviews</span>
+                                <span class="text-white font-medium">8</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/70">Pending Reviews</span>
+                                <span class="text-white font-medium">4</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/70">Active Users</span>
+                                <span class="text-white font-medium">156</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/70">System Uptime</span>
+                                <span class="text-green-400 font-medium">99.9%</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/70">Response Time</span>
+                                <span class="text-green-400 font-medium">1.2s</span>
+                            </div>
+                        </div>
+                        
+                        <!-- System Health -->
+                        <div class="mt-6 pt-4 border-t border-white/20">
+                            <h4 class="font-medium text-white mb-3">System Health</h4>
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white/70 text-sm">Database</span>
+                                    <div class="flex items-center">
+                                        <div class="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
+                                        <span class="text-green-400 text-sm">Online</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white/70 text-sm">API Server</span>
+                                    <div class="flex items-center">
+                                        <div class="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
+                                        <span class="text-green-400 text-sm">Online</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white/70 text-sm">File Storage</span>
+                                    <div class="flex items-center">
+                                        <div class="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
+                                        <span class="text-green-400 text-sm">Online</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Other sections will be loaded dynamically -->
+            <div id="accreditation-section" class="section-content hidden">
+                <div class="reveal">
+                    <h1 class="font-display text-4xl font-bold text-white mb-6">
+                        Manajemen <span class="gradient-text">Akreditasi</span>
+                    </h1>
+                    <p class="text-white/70 text-lg mb-8">
+                        Kelola aplikasi akreditasi dan monitoring progress
+                    </p>
+                    <div class="dashboard-card">
+                        <p class="text-white/70">Fitur manajemen akreditasi akan segera tersedia. Anda dapat mengelola aplikasi, meninjau dokumen, dan memantau progress akreditasi program studi.</p>
+                        <button onclick="window.location.href='akreditasi.html'" class="mt-4 bg-secondary text-white px-6 py-3 rounded-lg font-semibold hover:bg-secondary/90 transition-all">
+                            Akses Sistem Akreditasi
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="quality-section" class="section-content hidden">
+                <div class="reveal">
+                    <h1 class="font-display text-4xl font-bold text-white mb-6">
+                        Monitoring <span class="gradient-text">Mutu</span>
+                    </h1>
+                    <p class="text-white/70 text-lg mb-8">
+                        Dashboard pemantauan indikator mutu real-time
+                    </p>
+                    <div class="dashboard-card">
+                        <p class="text-white/70">Dashboard monitoring mutu dengan indikator real-time akan segera tersedia. Meliputi kepuasan mahasiswa, kinerja dosen, dan kualitas fasilitas.</p>
+                        <button onclick="window.location.href='modul.html'" class="mt-4 bg-accent text-white px-6 py-3 rounded-lg font-semibold hover:bg-accent/90 transition-all">
+                            Lihat Dashboard Mutu
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="complaints-section" class="section-content hidden">
+                <div class="reveal">
+                    <h1 class="font-display text-4xl font-bold text-white mb-6">
+                        Manajemen <span class="gradient-text">Pengaduan</span>
+                    </h1>
+                    <p class="text-white/70 text-lg mb-8">
+                        Sistem pengaduan dan penanganan masalah mutu
+                    </p>
+                    <div class="dashboard-card">
+                        <p class="text-white/70">Sistem manajemen pengaduan dengan ticketing dan escalation matrix akan segera tersedia untuk penanganan masalah mutu secara efektif.</p>
+                        <button onclick="window.location.href='modul.html'" class="mt-4 bg-green-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-600 transition-all">
+                            Buat Pengaduan
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="reports-section" class="section-content hidden">
+                <div class="reveal">
+                    <h1 class="font-display text-4xl font-bold text-white mb-6">
+                        Laporan & <span class="gradient-text">Analytics</span>
+                    </h1>
+                    <p class="text-white/70 text-lg mb-8">
+                        Generate laporan dan analisis data penjaminan mutu
+                    </p>
+                    <div class="dashboard-card">
+                        <p class="text-white/70">Sistem pelaporan dengan berbagai template dan analisis data akan segera tersedia untuk kebutuhan audit dan evaluasi.</p>
+                        <button onclick="generateReport()" class="mt-4 bg-purple-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-600 transition-all">
+                            Generate Laporan
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="settings-section" class="section-content hidden">
+                <div class="reveal">
+                    <h1 class="font-display text-4xl font-bold text-white mb-6">
+                        Pengaturan <span class="gradient-text">Sistem</span>
+                    </h1>
+                    <p class="text-white/70 text-lg mb-8">
+                        Konfigurasi sistem dan manajemen pengguna
+                    </p>
+                    <div class="dashboard-card">
+                        <p class="text-white/70">Panel pengaturan untuk konfigurasi sistem, manajemen pengguna, dan preferensi akan segera tersedia untuk administrator.</p>
+                        <button onclick="showSettings()" class="mt-4 bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all">
+                            Buka Pengaturan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDashboard();
+            loadUserInfo();
+            initializeCharts();
+            startRealTimeUpdates();
+        });
+        
+        function initializeDashboard() {
+            // Add animation to cards
+            anime({
+                targets: '.dashboard-card',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                duration: 800,
+                delay: anime.stagger(100),
+                easing: 'easeOutQuart'
+            });
+            
+            // Animate metrics
+            animateMetrics();
+            
+            // Initialize scroll reveal
+            const revealElements = document.querySelectorAll('.reveal');
+            const revealObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            });
+
+            revealElements.forEach(element => {
+                revealObserver.observe(element);
+            });
+        }
+        
+        function loadUserInfo() {
+            // Load user info from session/local storage
+            const session = localStorage.getItem('lpm_session') || sessionStorage.getItem('lpm_session');
+            
+            if (session) {
+                try {
+                    const userData = JSON.parse(session);
+                    document.getElementById('username').textContent = userData.name || 'Administrator';
+                    document.getElementById('user-role').textContent = userData.role || 'Admin';
+                    document.getElementById('user-initials').textContent = 
+                        (userData.name || 'Administrator').split(' ').map(n => n[0]).join('').toUpperCase();
+                } catch (error) {
+                    console.error('Error loading user info:', error);
+                }
+            }
+        }
+        
+        function animateMetrics() {
+            const metrics = [
+                { id: 'total-applications', target: 28 },
+                { id: 'quality-index', target: 4.2, decimals: 1 },
+                { id: 'active-programs', target: 15 },
+                { id: 'pending-tasks', target: 8 }
+            ];
+            
+            metrics.forEach(metric => {
+                const element = document.getElementById(metric.id);
+                let current = 0;
+                const increment = metric.target / 50;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= metric.target) {
+                        current = metric.target;
+                        clearInterval(timer);
+                    }
+                    
+                    if (metric.decimals) {
+                        element.textContent = current.toFixed(metric.decimals);
+                    } else {
+                        element.textContent = Math.floor(current);
+                    }
+                }, 30);
+            });
+        }
+        
+        function initializeCharts() {
+            // Applications Status Chart
+            const applicationsChart = echarts.init(document.getElementById('applications-chart'));
+            const applicationsOption = {
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    borderColor: '#f59e0b',
+                    textStyle: { color: '#fff' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    data: [
+                        { value: 8, name: 'Approved', itemStyle: { color: '#10b981' } },
+                        { value: 5, name: 'In Review', itemStyle: { color: '#3b82f6' } },
+                        { value: 3, name: 'Pending', itemStyle: { color: '#f59e0b' } },
+                        { value: 2, name: 'Draft', itemStyle: { color: '#6b7280' } }
+                    ],
+                    label: {
+                        color: '#fff',
+                        fontSize: 12
+                    },
+                    labelLine: {
+                        lineStyle: { color: '#fff' }
+                    }
+                }]
+            };
+            applicationsChart.setOption(applicationsOption);
+            
+            // Quality Trend Chart
+            const qualityChart = echarts.init(document.getElementById('quality-trend-chart'));
+            const qualityOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    borderColor: '#3b82f6',
+                    textStyle: { color: '#fff' }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['2021 Ganjil', '2021 Genap', '2022 Ganjil', '2022 Genap', '2023 Ganjil', '2023 Genap'],
+                    axisLine: { lineStyle: { color: '#fff' } },
+                    axisLabel: { color: '#fff' }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 3.5,
+                    max: 5,
+                    axisLine: { lineStyle: { color: '#fff' } },
+                    axisLabel: { color: '#fff' },
+                    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+                },
+                series: [{
+                    data: [3.8, 3.9, 4.0, 4.1, 4.2, 4.3],
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: { color: '#3b82f6', width: 3 },
+                    itemStyle: { color: '#3b82f6' },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(59, 130, 246, 0.3)' },
+                                { offset: 1, color: 'rgba(59, 130, 246, 0.1)' }
+                            ]
+                        }
+                    }
+                }]
+            };
+            qualityChart.setOption(qualityOption);
+            
+            // Resize charts on window resize
+            window.addEventListener('resize', () => {
+                applicationsChart.resize();
+                qualityChart.resize();
+            });
+        }
+        
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Remove active class from all nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Show selected section
+            const targetSection = document.getElementById(sectionName + '-section');
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                
+                // Add active class to clicked nav item
+                event.target.closest('.nav-item').classList.add('active');
+                
+                // Animate section appearance
+                anime({
+                    targets: targetSection,
+                    opacity: [0, 1],
+                    translateY: [20, 0],
+                    duration: 500,
+                    easing: 'easeOutQuart'
+                });
+            }
+        }
+        
+        function quickAction(action) {
+            switch(action) {
+                case 'new-application':
+                    window.location.href = 'akreditasi.html';
+                    break;
+                case 'export-data':
+                    showToast('Export data akan segera tersedia', 'info');
+                    break;
+                case 'system-backup':
+                    showToast('System backup sedang diproses', 'success');
+                    break;
+                default:
+                    showToast('Fitur akan segera tersedia', 'info');
+            }
+        }
+        
+        function generateReport() {
+            showToast('Generating comprehensive report...', 'info');
+            
+            // Simulate report generation
+            setTimeout(() => {
+                showToast('Report generated successfully!', 'success');
+            }, 2000);
+        }
+        
+        function showSettings() {
+            showToast('Settings panel will be available soon', 'info');
+        }
+        
+        function logout() {
+            // Clear session
+            localStorage.removeItem('lpm_session');
+            sessionStorage.removeItem('lpm_session');
+            
+            // Show logout message
+            showToast('Logout successful!', 'success');
+            
+            // Redirect to login
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1000);
+        }
+        
+        function showToast(message, type = 'info') {
+            // Create toast element
+            const toast = document.createElement('div');
+            toast.className = `fixed top-20 right-4 z-50 p-4 rounded-lg shadow-lg transition-all duration-300 ${
+                type === 'success' ? 'bg-green-500' : 
+                type === 'error' ? 'bg-red-500' : 
+                type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500'
+            } text-white`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            // Animate in
+            setTimeout(() => {
+                toast.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+        
+        function startRealTimeUpdates() {
+            // Simulate real-time data updates
+            setInterval(() => {
+                // Update metrics randomly
+                const metrics = ['total-applications', 'pending-tasks'];
+                const randomMetric = metrics[Math.floor(Math.random() * metrics.length)];
+                const element = document.getElementById(randomMetric);
+                
+                if (element && Math.random() > 0.8) {
+                    const currentValue = parseInt(element.textContent);
+                    const newValue = currentValue + (Math.random() > 0.5 ? 1 : -1);
+                    if (newValue >= 0) {
+                        element.textContent = newValue;
+                        
+                        // Add animation
+                        anime({
+                            targets: element,
+                            scale: [1, 1.1, 1],
+                            duration: 500,
+                            easing: 'easeOutQuart'
+                        });
+                    }
+                }
+            }, 10000); // Update every 10 seconds
+        }
+        
+        // Handle window resize for responsive charts
+        window.addEventListener('resize', () => {
+            // Reinitialize charts if needed
+            setTimeout(() => {
+                initializeCharts();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
